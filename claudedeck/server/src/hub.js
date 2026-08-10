@@ -350,7 +350,8 @@ export class Hub extends EventEmitter {
    */
   log(sessionId, stream, text) {
     const session = this.session(sessionId);
-    const clean = clampText(text, 4000);
+    // Bounded so one chatty tool cannot exceed the device's frame buffer.
+    const clean = clampText(text, 2000);
     if (!clean) return session;
     const line = { stream: oneOf(stream, STREAMS, 'system'), text: clean };
     session.scrollback.push(line);
