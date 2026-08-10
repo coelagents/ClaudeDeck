@@ -1,0 +1,37 @@
+{
+  "name": "claudedeck",
+  "version": "1.0.0",
+  "description": "Drive Claude Code from a LilyGo T-Deck Plus: MCP server, permission broker and WebSocket hub.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "bin": {
+    "claudedeck": "bin/claudedeck.js"
+  },
+  "main": "src/server.js",
+  "exports": {
+    ".": "./src/server.js",
+    "./protocol": "./src/protocol.js",
+    "./hub": "./src/hub.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "start": "node bin/claudedeck.js serve",
+    "test": "node --test test/"
+  },
+  "keywords": [
+    "claude-code",
+    "mcp",
+    "t-deck",
+    "lilygo",
+    "esp32"
+  ],
+  "dependencies": {},
+  "devDependencies": {}
+}
