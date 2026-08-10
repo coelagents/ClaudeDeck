@@ -335,7 +335,7 @@ export function createMcpServer(transport, io = {}) {
   /** @param {string | number} id @param {unknown} result */
   const reply = (id, result) => write({ jsonrpc: '2.0', id, result });
 
-  /** @param {string | number} id @param {number} code @param {string} message */
+  /** @param {string | number | null} id @param {number} code @param {string} message */
   const fail = (id, code, message) => write({ jsonrpc: '2.0', id, error: { code, message } });
 
   /** @param {any} request */
@@ -424,7 +424,9 @@ export function createMcpServer(transport, io = {}) {
     try {
       request = JSON.parse(trimmed);
     } catch {
-      fail(0, -32700, 'parse error');
+      // JSON-RPC says a parse error is reported against a null id, since the
+      // real one could not be recovered.
+      fail(null, -32700, 'parse error');
       return;
     }
     if (Array.isArray(request)) {

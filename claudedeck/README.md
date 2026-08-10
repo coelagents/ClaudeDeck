@@ -70,6 +70,15 @@ node bin/claudedeck.js install --global   # ...or for every project
 Then start Claude Code as usual. The first session to start binds the hub on
 port 8787; later sessions attach to it, so several projects share one deck.
 
+That also means the hub goes away when the session that owns it exits, which
+briefly drops the deck. If you keep several sessions running, or just want the
+deck connected all the time, run a hub of its own and let every session attach
+to it instead:
+
+```bash
+node bin/claudedeck.js serve
+```
+
 Check it:
 
 ```bash
