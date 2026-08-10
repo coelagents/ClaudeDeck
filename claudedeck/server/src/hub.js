@@ -223,6 +223,8 @@ export class Hub extends EventEmitter {
         session.push({ kind: 'prompt', text, at: Date.now() });
         this.log(session.id, 'user', text);
         this.sendTo(deckId, 'result', { ok: true, text: 'queued', ref: id });
+        // Refresh the queued counter in the deck's status bar.
+        this.pushState();
         this.emit('deck:prompt', session.id, text);
         break;
       }

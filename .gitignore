@@ -6,3 +6,8 @@ test
 SX126x_Transmit
 config
 
+# The bare `test` rule above matches any directory of that name, which would
+# swallow the ClaudeDeck server's test suite. Re-include it (the directory
+# first, or git never descends into it).
+!claudedeck/server/test/
+

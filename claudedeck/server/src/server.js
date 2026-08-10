@@ -125,13 +125,21 @@ export async function startServer(config) {
     },
   });
 
-  await new Promise((resolve, reject) => {
-    httpServer.once('error', reject);
-    httpServer.listen(config.port, config.host, () => {
-      httpServer.removeListener('error', reject);
-      resolve(undefined);
+  try {
+    await new Promise((resolve, reject) => {
+      httpServer.once('error', reject);
+      httpServer.listen(config.port, config.host, () => {
+        httpServer.removeListener('error', reject);
+        resolve(undefined);
+      });
     });
-  });
+  } catch (err) {
+    // Most often EADDRINUSE, which means another session already owns the hub.
+    // Tear our half-built one down so the caller can attach to that one.
+    ws.stop();
+    httpServer.close();
+    throw err;
+  }
 
   const discovery = config.discovery ? startDiscovery(config) : null;
 

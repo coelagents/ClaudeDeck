@@ -55,7 +55,9 @@ void copyField(JsonVariantConst value, char *destination, size_t capacity) {
 bool sendEnvelope() {
   const size_t length = serializeJson(s_out, s_txBuffer, sizeof(s_txBuffer));
   s_out.clear();
-  if (length == 0 || length >= sizeof(s_txBuffer)) {
+  // serializeJson truncates rather than failing, so a result that fills the
+  // buffer means the message did not fit.
+  if (length == 0 || length >= sizeof(s_txBuffer) - 1) {
     s_error = "message too large";
     return false;
   }

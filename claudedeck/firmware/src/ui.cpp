@@ -88,6 +88,13 @@ uint32_t s_toastUntil = 0;
 uint32_t s_lastStatusAt = 0;
 bool s_resetArmed = false;
 
+// Rebuilding a list deletes its buttons. When the request came from a touch
+// event that is a use-after-free on the object still being dispatched, so
+// rebuilds are always deferred to the top of the next tick.
+bool s_rebuildMenu = false;
+bool s_rebuildSettings = false;
+bool s_rebuildSessions = false;
+
 void showView(View view);
 void refreshStatus();
 void refreshHint();
@@ -233,7 +240,7 @@ void submitCompose() {
       }
       s_settingTarget = nullptr;
       s_settingNumeric = false;
-      buildSettingsList();
+      s_rebuildSettings = true;
       showView(VIEW_SETTINGS);
       return;
   }
@@ -309,6 +316,7 @@ enum MenuAction {
 };
 
 void buildMenu() {
+  const uint8_t previous = s_menu.selected;
   listClear(s_menu);
   listAdd(s_menu, "1 Send message");
   listAdd(s_menu, "2 STOP Claude");
@@ -317,6 +325,7 @@ void buildMenu() {
   listAdd(s_menu, "5 Sessions");
   listAdd(s_menu, "6 Settings");
   listAdd(s_menu, "7 Reconnect");
+  s_menu.selected = previous < s_menu.count ? previous : 0;
   listHighlight(s_menu);
 }
 
@@ -338,7 +347,7 @@ void activateMenu(uint8_t index) {
       // The hub confirms with a state message; update optimistically so the
       // menu entry does not look stuck.
       s_state.hold = !s_state.hold;
-      buildMenu();
+      s_rebuildMenu = true;
       return;
     case MENU_CLEAR:
       terminal_clear();
@@ -346,12 +355,12 @@ void activateMenu(uint8_t index) {
       showView(VIEW_TERMINAL);
       return;
     case MENU_SESSIONS:
-      buildSessionsList();
+      s_rebuildSessions = true;
       showView(VIEW_SESSIONS);
       return;
     case MENU_SETTINGS:
       s_resetArmed = false;
-      buildSettingsList();
+      s_rebuildSettings = true;
       showView(VIEW_SETTINGS);
       return;
     case MENU_RECONNECT:
@@ -503,7 +512,7 @@ void activateSetting(uint8_t index) {
       return;
   }
 
-  buildSettingsList();
+  s_rebuildSettings = true;
 }
 
 // ----------------------------------------------------------------- sessions
@@ -837,6 +846,21 @@ void ui_init() {
 }
 
 void ui_tick() {
+  // Deferred list rebuilds run first, so a list is never rebuilt while LVGL is
+  // still dispatching an event on one of its buttons.
+  if (s_rebuildMenu) {
+    s_rebuildMenu = false;
+    buildMenu();
+  }
+  if (s_rebuildSettings) {
+    s_rebuildSettings = false;
+    buildSettingsList();
+  }
+  if (s_rebuildSessions) {
+    s_rebuildSessions = false;
+    buildSessionsList();
+  }
+
   char key;
   // Drain the keyboard rather than reading one byte per frame, so fast typing
   // is not dropped.
@@ -883,7 +907,7 @@ void ui_on_sessions(const SessionSummary *list, uint8_t count, const char *activ
   s_sessionCount = count > UI_MAX_SESSIONS ? UI_MAX_SESSIONS : count;
   for (uint8_t i = 0; i < s_sessionCount; i++) s_sessionList[i] = list[i];
   fitInto(s_activeSession, sizeof(s_activeSession), activeId);
-  buildSessionsList();
+  s_rebuildSessions = true;
 }
 
 void ui_on_log(LogStream stream, const char *text, bool replay) {
@@ -896,7 +920,7 @@ void ui_on_state(const DeckState &state) {
   s_state = state;
   refreshStatus();
   refreshHint();
-  if (holdChanged && s_view == VIEW_MENU) buildMenu();
+  if (holdChanged) s_rebuildMenu = true;
 }
 
 void ui_on_permission(const PermissionRequest &request) {

@@ -93,8 +93,7 @@ export function hubIsRunning(options) {
  * @returns {Promise<{mode: 'owner' | 'client', call: (method: string, params?: Record<string, unknown>, timeoutMs?: number) => Promise<any>, close: () => Promise<void>}>}
  */
 export async function connectOrHost(config) {
-  const { startServer } = await import('./server.js');
-  const { RPC_METHODS } = await import('./server.js');
+  const { startServer, RPC_METHODS } = await import('./server.js');
 
   try {
     const server = await startServer(config);
